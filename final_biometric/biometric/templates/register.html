@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %} Register {% endblock %}
+
+
+{% block nav %}
+<nav class="nav_container">
+    <h1>r@dius</h1>
+    <ul class="nav_ul">
+        
+        <li class = ""><a href="{{ url_for('home')}}">Home</a></li>
+        
+        {% if current_user.is_authenticated%}
+            {% if current_user.firstname == 'Ambroscio' %}
+            <li class = ""><a href="{{ url_for('attendance')}}">Attendance</a></li>
+            <li class = ""><a href="{{ url_for('overwrite')}}">Approval</a></li>
+            <li class = ""><a href="">Admin</a></li>
+            <li class = ""><a href="{{ url_for('logout')}}">Logout</a></li>
+            {% else %}
+            <li class = ""><a href="{{ url_for('profile')}}">Profile</a></li>
+            <li class = ""><a href="">{{current_user.firstname}}</a></li>
+            <li class = ""><a href="{{ url_for('logout')}}">Logout</a></li>
+            {% endif %}
+            
+        {% else %}
+            <li class = ""><a href="{{ url_for('profile')}}">Profile</a></li>
+            <li class = "active_li"><a href="{{ url_for('register')}}">Register</a></li>
+            <li class = ""><a href="{{ url_for('login')}}">Login</a></li>
+        {%endif%}
+
+    </ul>
+</nav>
+{% endblock %}
+
+
+{% block content %}
+<div class="form_container">
+    <div>
+        <h1>Register</h1>
+        <form class="form_form" method="post">
+            {{new_user.csrf_token}}
+            {{new_user.first_name(placeholder = "Firstname")}}</br>
+            {{new_user.last_name(placeholder = "Lastname")}}</br>
+            {{new_user.gender(class = "combo",placeholder = "gender")}}</br>
+            {{new_user.username(placeholder = "Username")}}</br>
+            {{new_user.password(placeholder = "Password")}}</br>
+            {{new_user.confirm_password(placeholder = "Confirm Password")}}</br>
+            {{new_user.register_submit(class="submit_btn")}}
+            
+        </form>
+        <a class="ask" href="{{url_for('login')}}">Already have an account</a>
+
+    </div>
+    
+</div>
+{% endblock %}
+
+

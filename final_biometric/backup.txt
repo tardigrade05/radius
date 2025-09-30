@@ -1,0 +1,234 @@
+{% extends "base.html" %}
+
+{% block title %} Profile {% endblock %}
+
+{% block content %}
+
+{% if current_user.firstname != 'Ambroscio' %}
+<form class="form_form" method="post">
+    {%if state == "Time-in"%}
+        {{click.csrf_token}}
+        {{click.timeIn(class = "hide")}}
+        {{click.timeOut(class = "show")}}
+    {%else%}
+        {{click.csrf_token}}
+        {{click.timeIn(class = "show")}}
+        {{click.timeOut(class = "hide")}}
+    {%endif %}
+</form>
+{% else %}
+<p>Admin Homepage</p>
+{% endif %}
+
+{% endblock %}
+
+
+
+
+
+
+
+=============================
+from biometric import app,db
+from flask import render_template,redirect,url_for,request,session
+from biometric.forms import Register,Login,TimeInOut
+from biometric.models import User, Base, Attendance
+from sqlalchemy import select
+from flask_login import login_user, logout_user,login_required,current_user
+from datetime import datetime
+
+global lbl
+lbl = "Time-In"
+
+@app.route("/")
+@app.route("/home")
+def home():
+    #print(session['session_name'])
+    return render_template("home.html")
+
+with app.app_context():
+    Base.metadata.create_all(db.engine)
+
+@app.route("/register", methods = ["GET","POST"])
+def register():
+    new_user = Register()
+    
+    if new_user.validate_on_submit():
+        create_user = User(
+            firstname = str(new_user.first_name.data).replace(" ",""),
+            lastname = str(new_user.last_name.data).replace(" ",""),
+            gender = str(new_user.gender.data).replace(" ",""),
+            username = str(new_user.username.data).replace(" ",""),
+            password = str(new_user.password.data).replace(" ",""),
+            session_name = f"{new_user.first_name.data}{new_user.password.data}"
+        ) 
+        session['session_name'] = f"{new_user.first_name.data}{new_user.password.data}"
+        db.session.add(create_user)
+        db.session.commit()
+        login_user(create_user)
+        return redirect(url_for("profile"))
+    
+    if new_user.errors != {}:
+        print(new_user.errors)
+    
+    return render_template("register.html", new_user = new_user)
+
+@app.route("/login", methods = ["GET","POST"])      
+def login():
+    log_user = Login()
+
+    if log_user.validate_on_submit():
+        stmt = select(User).where(User.username == log_user.username.data)
+        user = db.session.scalars(stmt).first()
+        session_name = ""
+        print(type(user))
+
+        if "session_name" in session.keys():
+            session_name = session['session_name']
+   
+        if user and user.password == log_user.password.data and user.log_in is False and user.session_name == session_name:
+            login_user(user)
+            user.log_in = True
+            db.session.commit()
+            print(f"Hello......{user.firstname}")
+            return redirect(url_for("profile"))
+        elif session_name == "" or user.session_name != session_name:
+            return redirect(url_for("approval",username = user.username))
+
+    if log_user.errors != {}:
+        print(log_user.errors)
+
+    return render_template("login.html", log_user = log_user)
+
+@app.route("/profile", methods = ["GET","POST"])
+@login_required
+def profile():
+    click = TimeInOut()
+    
+    if click.validate_on_submit():
+        if click.timeIn.data:
+            print("Time-in")
+            print(current_user.firstname)
+            attendance = Attendance(
+                date = datetime.now().strftime("%m-%d-%Y"),
+                time = datetime.now().strftime("%H:%M"),
+                category= "Time-in",
+                firstname = current_user.firstname,
+                lastname = current_user.lastname,
+                gender = current_user.gender,
+                user_id = current_user.id
+            )
+
+            db.session.add(attendance)
+            db.session.commit()
+        elif click.timeOut.data:
+            print("Time-Out")
+            print(current_user.firstname)
+            attendance = Attendance(
+                date = datetime.now().strftime("%m-%d-%Y"),
+                time = datetime.now().strftime("%H:%M"),
+                category= "Time-out",
+                firstname = current_user.firstname,
+                lastname = current_user.lastname,
+                gender = current_user.gender,
+                user_id = current_user.id
+            )
+            db.session.add(attendance)
+            db.session.commit()
+    stmt = select(Attendance).where(Attendance.user_id == current_user.id)
+    data = db.session.scalars(stmt).all()
+    state = ""
+
+    try:
+        state = data[-1].category
+    except:
+        state = "Time-out"
+
+    return render_template("profile.html", click  = click, state = state)
+
+@app.route("/logout")
+def logout():
+    print("Logout...")
+    stmt = select(User).where(User.username == current_user.username)
+    user = db.session.scalars(stmt).first()
+    user.log_in = False
+    db.session.commit()
+    logout_user()
+    return redirect(url_for("home"))
+
+@app.route("/approval/<username>")
+def approval(username):
+    stmt = select(User).where(User.username == username)
+    user = db.session.scalars(stmt).first()
+    #print(type(username))
+    return render_template("approval.html",user = user)
+
+@app.route("/approval_sent/<approve_username>")
+def sent_approval(approve_username):
+    stmt = select(User).where(User.username == approve_username)
+    user = db.session.scalars(stmt).first()
+    user.requested = True
+    #user.requested = False
+    db.session.commit()
+    #session['session_name'] = f"{user.firstname}{user.password}"
+
+    return f"Approval Sent... Succesfully {user.firstname}"
+
+@app.route("/attendance")
+@login_required
+def attendance():
+    all_attendance = db.session.scalars(select(Attendance)).all()
+    return render_template("attendance.html", all_attendance = all_attendance)
+
+@app.route("/overwrite")
+@login_required
+def overwrite():
+    #all_attendance = db.session.scalars(select(Attendance)).all()
+    stmt = select(User).where(User.requested == True)
+    users = db.session.scalars(stmt).all()
+    return render_template("overwrite.html", users = users)
+
+@app.route("/profile/time-in")
+def time_in():
+    return render_template("profile.html")
+
+
+
+
+
+=======================
+<nav class="nav_container">
+        <h1>r@dius</h1>
+        <ul class="nav_ul">
+            
+            <li class = ""><a href="{{ url_for('home')}}">Home</a></li>
+            
+            {% if current_user.is_authenticated%}
+                {% if current_user.firstname == 'Ambroscio' %}
+                <li class = ""><a href="{{ url_for('attendance')}}">Attendance</a></li>
+                <li class = ""><a href="{{ url_for('overwrite')}}">Approval</a></li>
+                <li class = ""><a href="">Admin</a></li>
+                <li class = ""><a href="{{ url_for('logout')}}">Logout</a></li>
+                {% else %}
+                <li class = ""><a href="{{ url_for('profile')}}">Profile</a></li>
+                <li class = ""><a href="">{{current_user.firstname}}</a></li>
+                <li class = ""><a href="{{ url_for('logout')}}">Logout</a></li>
+                {% endif %}
+                
+            {% else %}
+                <li class = ""><a href="{{ url_for('profile')}}">Profile</a></li>
+                <li class = ""><a href="{{ url_for('register')}}">Register</a></li>
+                <li class = ""><a href="{{ url_for('login')}}">Login</a></li>
+            {%endif%}
+
+        </ul>
+    </nav>
+
+
+    =========================
+        # stmt = select(User).where(User.username == "ambo67")
+    # user = db.session.scalars(stmt).first()   
+    # #user.session_name = ""
+    # user.log_in = False
+    # db.session.commit()
+    

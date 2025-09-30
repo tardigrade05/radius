@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %} Overwrite {% endblock %}
+
+{% block nav %}
+<nav class="nav_container">
+    <h1>r@dius</h1>
+    <ul class="nav_ul">
+        
+        <li class = ""><a href="{{ url_for('home')}}">Home</a></li>
+        
+        {% if current_user.is_authenticated%}
+            {% if current_user.firstname == 'Ambroscio' %}
+            <li class = ""><a href="{{ url_for('attendance')}}">Attendance</a></li>
+            <li class = "active_li"><a href="{{ url_for('overwrite')}}">Approval</a></li>
+            <li class = ""><a href="">Admin</a></li>
+            <li class = ""><a href="{{ url_for('logout')}}">Logout</a></li>
+            {% else %}
+            <li class = ""><a href="{{ url_for('profile')}}">Profile</a></li>
+            <li class = ""><a href="">{{current_user.firstname}}</a></li>
+            <li class = ""><a href="{{ url_for('logout')}}">Logout</a></li>
+            {% endif %}
+            
+        {% else %}
+            <li class = ""><a href="{{ url_for('profile')}}">Profile</a></li>
+            <li class = ""><a href="{{ url_for('register')}}">Register</a></li>
+            <li class = ""><a href="{{ url_for('login')}}">Login</a></li>
+        {%endif%}
+
+    </ul>
+</nav>
+{% endblock %}
+
+
+{% block content %}
+
+{% if current_user.firstname == 'Ambroscio'%}
+{% if length != 0 %}
+
+<div class="table_container">
+    <table class="table_content">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Gender</th>
+                <th>Options</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for user in users %}
+            <tr>
+                <td>{{user.firstname}} {{user.lastname}}</td>
+                <td>{{user.gender}}</td>
+                <td>
+                    <div class="overwrite_container_btn">
+                        <a href="{{ url_for('accept_overwrite',id = user.id)}}" class="accept_btn">Accept</a>
+                        <a href="{{ url_for('attendance')}}" class="decline_btn">Decline</a>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+
+        </tbody>
+        
+    </table>
+</div>
+    
+{% endif %}
+{% endif %}
+{% endblock %}
+

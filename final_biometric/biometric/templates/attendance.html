@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %} Attendance {% endblock %}
+
+
+{% block nav %}
+<nav class="nav_container">
+    <h1>r@dius</h1>
+    <ul class="nav_ul">
+        
+        <li class = ""><a href="{{ url_for('home')}}">Home</a></li>
+        
+        {% if current_user.is_authenticated%}
+            {% if current_user.firstname == 'Ambroscio' %}
+            <li class = "active_li"><a href="{{ url_for('attendance')}}">Attendance</a></li>
+            <li class = ""><a href="{{ url_for('overwrite')}}">Approval</a></li>
+            <li class = ""><a href="">Admin</a></li>
+            <li class = ""><a href="{{ url_for('logout')}}">Logout</a></li>
+            {% else %}
+            <li class = ""><a href="{{ url_for('profile')}}">Profile</a></li>
+            <li class = ""><a href="">{{current_user.firstname}}</a></li>
+            <li class = ""><a href="{{ url_for('logout')}}">Logout</a></li>
+            {% endif %}
+            
+        {% else %}
+            <li class = ""><a href="{{ url_for('profile')}}">Profile</a></li>
+            <li class = ""><a href="{{ url_for('register')}}">Register</a></li>
+            <li class = ""><a href="{{ url_for('login')}}">Login</a></li>
+        {%endif%}
+
+    </ul>
+</nav>
+{% endblock %}
+
+
+{% block content %}
+
+{% if current_user.firstname == 'Ambroscio' %}
+<div class="table_container">
+    <table class="table_content">
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Category</th>
+                <th>Name</th>
+                <th>Gender</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for attendance in all_attendance%}
+            <tr>
+                <td>{{attendance.date}}</td>
+                <td>{{attendance.time}}</td>
+                {%if attendance.category == "Time-in"%}
+                    <td><p class="time_in">{{attendance.category}}</p></td>
+                {% else %}
+                    <td><p class="time_out">{{attendance.category}}</p></td>
+                {% endif %}
+                <td>{{attendance.firstname}} {{attendance.lastname}}</td>
+                <td>{{attendance.gender}}</td>
+            </tr>
+            {% endfor %}
+
+        </tbody>
+        
+    </table>
+</div>
+{% endif %}
+{% if current_user.requested%}
+{{logout()}}
+
+{% endif %}
+
+{% endblock %}

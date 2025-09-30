@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %} Profile {% endblock %}
+
+
+{% block nav %}
+<nav class="nav_container">
+    <h1>r@dius</h1>
+    <ul class="nav_ul">
+        
+        <li class = ""><a href="{{ url_for('home')}}">Home</a></li>
+        
+        {% if current_user.is_authenticated%}
+            {% if current_user.firstname == 'Ambroscio' %}
+            <li class = ""><a href="{{ url_for('attendance')}}">Attendance</a></li>
+            <li class = ""><a href="{{ url_for('overwrite')}}">Approval</a></li>
+            <li class = ""><a href="">Admin</a></li>
+            <li class = ""><a href="{{ url_for('logout')}}">Logout</a></li>
+            {% else %}
+            <li class = "active_li"><a href="{{ url_for('profile')}}">Profile</a></li>
+            <li class = ""><a href="">{{current_user.firstname}}</a></li>
+            <li class = ""><a href="{{ url_for('logout')}}">Logout</a></li>
+            {% endif %}
+            
+        {% else %}
+            <li class = "active_li"><a href="{{ url_for('profile')}}">Profile</a></li>
+            <li class = ""><a href="{{ url_for('register')}}">Register</a></li>
+            <li class = ""><a href="{{ url_for('login')}}">Login</a></li>
+        {%endif%}
+
+    </ul>
+</nav>
+{% endblock %}
+
+
+
+{% block content %}
+
+{% if current_user.firstname != 'Ambroscio' %}
+<form class="profile_container" method="post">
+    {%if state == "Time-in"%}
+        {{click.csrf_token}}
+        {{click.timeIn(class = "hide")}}
+        {{click.timeOut(class = "show")}}
+    {%else%}
+        {{click.csrf_token}}
+        {{click.timeIn(class = "show")}}
+        {{click.timeOut(class = "hide")}}
+    {%endif %}
+</form>
+
+{% else %}
+<p>Admin Homepage</p>
+{% endif %}
+
+{% endblock %}

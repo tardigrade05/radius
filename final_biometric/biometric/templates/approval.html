@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}Approval{% endblock %}
+
+{% block content %}
+<div class="approval_sent_container">
+    <h2>Error occurs...</h2>
+    <h4>Posssible reasons are the following:</h4>
+    
+    <ul>
+        
+        <li>You're using a different browser/device when you register and login.</li>
+        <li>You're using incognito browser.</li>
+        <li>Clearing browing data of the browser.</li>
+    </ul> 
+    <div class="approval_sent_btn_container">
+    {% if user.requested %}
+        <a href="" class="already_requested">Already requested please wait.. </a>
+        <a href="{{url_for('home')}} " class="decline_request">Return Home</a>
+    {% else %}
+        <a href="/approval_sent/{{user.username}}" class="request_overwrite">Request For Overwrite</a>
+        <a href="{{url_for('home')}}" class="decline_request">Return Home</a>
+
+    {% endif%}
+
+    </div>
+    
+
+</div>
+
+
+{% endblock %}
